@@ -8667,6 +8667,9 @@ body.canvas-open { overflow: hidden; }
 .is-calendar .cal-week, .is-calendar .cal-day-view { height: auto; flex: 1 1 0; min-height: 0; margin-right: 10px; }
 .is-calendar .cal-week-head { grid-template-columns: var(--cal-gutter) repeat(7, minmax(0, 1fr)); padding: 8px 0; flex-shrink: 0; }
 .is-calendar .cal-week-day-head { padding: 2px 0; min-height: 58px; min-width: 0; border-radius: var(--radius-sm); }
+.is-calendar .cal-week-day-total { min-height: 14px; margin-top: 3px; font-size: var(--cal-meta-size); line-height: 14px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.3px; }
+.is-calendar .cal-day-focus-summary { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; padding: 8px 12px 12px var(--cal-gutter); font-size: var(--cal-label-size); color: var(--text-dim); }
+.is-calendar .cal-day-focus-summary strong { color: var(--text-strong); font-size: var(--cal-date-size); font-weight: 600; font-variant-numeric: tabular-nums; }
 .is-calendar .cal-week-dow { font-size: var(--cal-label-size); line-height: 16px; margin-bottom: 3px; color: var(--text-dim); }
 .is-calendar .cal-week-num { width: 34px; height: 34px; font-size: var(--cal-date-size); }
 .is-calendar .cal-week-day-head.today .cal-week-num { background: var(--bg-panel); color: var(--accent-text); box-shadow: var(--shadow-sm); }

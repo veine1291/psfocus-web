@@ -257,7 +257,7 @@ document.addEventListener('visibilitychange', () => {
 const ENV_ID = 'psfocus-1921-d1g0x0og7e99d5502';
 const REGION = 'ap-shanghai';
 const COLLECTION = 'user_states';
-const _SDK_LOCAL = 'cloudbase.full.js?v=20261102-0652';
+const _SDK_LOCAL = 'cloudbase.full.js?v=20261116-focus-cleanup';
 const _SDK_CDN = 'https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js';
 let tcbApp, auth, db;
 
@@ -789,7 +789,7 @@ function mapAuthError(e) {
 }
 
 // 客户端构建版本(每次发新代码会改这个,Kayu 能在 sync-bar 看到当前版本号识别是否拿到最新)
-const _PSFOCUS_BUILD = '20261102-0652';
+const _PSFOCUS_BUILD = '20261116-focus-cleanup';
 console.log('[PSFocus mobile] build', _PSFOCUS_BUILD);
 psLog('LOG', 'PSFOCUS_BUILD=' + _PSFOCUS_BUILD);
 
@@ -1477,7 +1477,7 @@ function _normalizeEntitiesLightM(s) {
   }
 }
 
-function pushState() {
+function pushState(opts) {
   if (applyingRemote || !uid) return;
   try { _normalizeEntitiesLightM(state); } catch (_) {}
   try { _tombAutoDiffM(state); } catch (_) {}
@@ -1496,7 +1496,8 @@ function pushState() {
   }
   // 骤降检测:任务数从 N 突然降到 < N-5(或一半)→ 拒绝 push,要用户手动确认
   const nowCount = (state && state.tasks ? state.tasks.length : 0);
-  if (_lastKnownGoodTaskCount > 5 && nowCount < _lastKnownGoodTaskCount - 5) {
+  const confirmedCleanup = opts?.cleanupBeforeCount === _lastKnownGoodTaskCount && opts?.cleanupRemovedCount === _lastKnownGoodTaskCount - nowCount;
+  if (_lastKnownGoodTaskCount > 5 && nowCount < _lastKnownGoodTaskCount - 5 && !confirmedCleanup) {
     const ok = confirm(`⚠️ 任务数从 ${_lastKnownGoodTaskCount} 骤降到 ${nowCount},可能误删?\n点确定继续推送(覆盖云端),点取消保护数据。`);
     if (!ok) {
       console.warn('[push blocked by user] task count drop', _lastKnownGoodTaskCount, '->', nowCount);
@@ -14269,6 +14270,22 @@ function openEditTagSheet(tagName) {
 }
 
 // ----- 列表更多菜单(右上 ⋯)-----
+function reviewOverdueTasksMobile(cl) {
+  const plan = PSFocusTaskCleanup.plan(state.tasks, cl.tasks.map(t => t.id));
+  if (!plan.count) { closePopover(); showToast('当前清单没有过期未完成任务'); return; }
+  showPopover([
+    { sectionTitle: `「${cl.title}」· ${plan.count} 项过期安排` },
+    { sectionTitle: '已完成和未来安排保留；重复任务只清过期次数。保留的子任务提升一级。' },
+    { label: `确认清除 ${plan.count} 项`, icon: 'ico-trash', danger: true, action: () => {
+      _tombAutoDiffM(state);
+      const before = state.tasks.length, result = PSFocusTaskCleanup.apply(state.tasks, plan);
+      state.tasks = result.tasks;
+      pushState({ cleanupBeforeCount: before, cleanupRemovedCount: result.removed.length });
+      closePopover(); renderAll(); showToast(`已清除 ${result.count} 项过期安排`);
+    } },
+    { label: '取消', action: () => closePopover() }
+  ]);
+}
 function openListMoreMenu() {
   const cl = getCurrentList();
   const items = [];
@@ -14361,6 +14378,10 @@ function openListMoreMenu() {
     items.push({ label: '当前清单不可编辑', disabled: true });
   }
   // 通用项:从模板创建(task / event 模板都能用)
+  if (cl.kind !== 'shopping') {
+    items.push({ divider: true });
+    items.push({ label: '清除所有过期未完成任务', icon: 'ico-trash', danger: true, action: () => reviewOverdueTasksMobile(cl) });
+  }
   if (hasUsableTemplatesM()) {
     items.push({ divider: true });
     items.push({ label: '从模板创建任务', icon: 'ico-template', action: () => { closePopover(); openCreateFromTemplatePicker(); } });
@@ -15246,6 +15267,19 @@ function renderCalendarTab(view) {
   if (ui.calMode === 'week') return renderWeekView(view);
   return renderDayView(view);
 }
+function calendarFocusByDay() {
+  const totals = new Map();
+  for (const session of state.sessions || []) {
+    if (!session.startedAt || !Number.isFinite(session.duration) || session.duration <= 0) continue;
+    const day = startOfDay(new Date(session.startedAt)).getTime();
+    totals.set(day, (totals.get(day) || 0) + session.duration);
+  }
+  return totals;
+}
+function calendarFocusLabel(ms) {
+  const minutes = Math.floor(ms / 60000), h = Math.floor(minutes / 60), m = minutes % 60;
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
 
 function tasksOnDay(dayMs) {
   const a = startOfDay(new Date(dayMs)).getTime();
@@ -15429,23 +15463,8 @@ function renderMonthView(view) {
   }
 
   // sessByDay → 当日合计专注时长(ms)
-  const sessByDay = new Map();
-  if (showFocus) {
-    for (const s of (state.sessions || [])) {
-      if (!s.startedAt || !s.duration) continue;
-      // 防御:单条 > 16h 视为 OS 休眠老脏数据,跳过
-      if (s.duration > 16 * 3600000) continue;
-      const k = startOfDay(new Date(s.startedAt)).getTime();
-      sessByDay.set(k, (sessByDay.get(k) || 0) + s.duration);
-    }
-  }
-  const _fmtMs = (ms) => {
-    const min = Math.round(ms / 60000);
-    const h = Math.floor(min / 60), m = min % 60;
-    if (h && m) return `${h}h ${m}m`;
-    if (h) return `${h}h`;
-    return `${m}m`;
-  };
+  const sessByDay = showFocus ? calendarFocusByDay() : new Map();
+  const _fmtMs = calendarFocusLabel;
 
   let weeksHtml = '';
   const RIBBON_H = 14;         // 单条 ribbon 高度(px)— 跟单日 chip 视觉接近
@@ -15965,7 +15984,8 @@ function _nextPendingOccurrence(t) {
     let safety = 5000;
     while (safety-- > 0) {
       const ts = occ.getTime();
-      if (!completed.has(ts)) {
+      if (typeof s.endDate === 'number' && ts > s.endDate) break;
+      if (!completed.has(ts) && !(s.skippedOccurrences || []).includes(ts)) {
         if (bestTs == null || ts < bestTs) bestTs = ts;
         break;
       }
@@ -15977,6 +15997,10 @@ function _nextPendingOccurrence(t) {
       else if (r === 'monthly') next.setMonth(next.getMonth() + 1);
       else if (r === 'workday') {
         do { next.setDate(next.getDate() + 1); } while (next.getDay() === 0 || next.getDay() === 6);
+      } else if (r === 'every-n-days') {
+        next.setDate(next.getDate() + Math.max(1, Math.min(365, parseInt(s.repeatN, 10) || 2)));
+      } else if (r === 'weekdays' && s.weekdays?.length) {
+        do { next.setDate(next.getDate() + 1); } while (!s.weekdays.map(Number).includes(next.getDay()));
       } else break;
       occ = next;
       // 防 forever 循环
@@ -17233,6 +17257,7 @@ function renderDayView(view) {
 
   view.innerHTML = `
     <div class="cal-day-view" style="--cal-hour-px:${MOBILE_CAL_HOUR_PX()};--cal-hours:${CAL_HOURS};">
+      <div class="cal-day-focus-summary"><span>当日专注</span><strong>${calendarFocusLabel(calendarFocusByDay().get(dayStart) || 0)}</strong></div>
       ${allDayItems.length ? `<div class="cal-week-allday-row">
         <div class="cal-week-allday-spacer">全天</div>
         <div class="cal-week-allday-bars">
@@ -17267,6 +17292,7 @@ function renderWeekView(view) {
   const ws = startOfWeek(cursor);
   const today0 = startOfDay(new Date()).getTime();
   const days = []; for (let i = 0; i < 7; i++) days.push(addDays(ws, i));
+  const focusTotals = calendarFocusByDay();
 
   // 头部:每日 dow + date
   let head = `<div class="cal-week-head"><div class="cal-week-weekno"></div>`;
@@ -17276,6 +17302,7 @@ function renderWeekView(view) {
     head += `<button type="button" class="cal-week-day-head ${isToday?'today':''}" data-week-day-ms="${startOfDay(d).getTime()}" aria-label="${d.getMonth()+1}月${d.getDate()}日，查看日程" ${isToday ? 'aria-current="date"' : ''}>
       <span class="cal-week-dow">${'一二三四五六日'[i]}</span>
       <span class="cal-week-num">${d.getDate()}</span>
+      <span class="cal-week-day-total" aria-label="当日专注 ${calendarFocusLabel(focusTotals.get(startOfDay(d).getTime()) || 0)}">${focusTotals.has(startOfDay(d).getTime()) ? calendarFocusLabel(focusTotals.get(startOfDay(d).getTime())) : ''}</span>
     </button>`;
   }
   head += `</div>`;

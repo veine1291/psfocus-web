@@ -38,7 +38,7 @@
       </div>
       ${result.days.length ? `<div class="ws-daily">${result.days.slice(-7).map(d => { const total = d.bad + d.neutral + d.good + d.unknown; return `<div class="ws-day"><time>${d.key.slice(5).replace('-', '/')}</time>${bar(d, total)}<span>${fmt(total)}</span></div>`; }).join('')}</div>` : '<p class="ws-empty">开始专注并记录状态后，这里会生成时长占比和切换统计。</p>'}
       <details class="ws-method"><summary>统计口径与状态记录（${result.records.length} 条）</summary>
-        <p>低于 −5 为坏状态，高于 5 为好状态，中间为一般。状态从记录时刻起在当日生效，跨天需重新记录。新专注记录排除暂停、休眠与番茄休息；旧记录按原时长列为未记录。一般状态可连接前后的好坏切换，未记录时段和跨天不推测切换。常见转折点按 15 分钟分组；相同次数时展示较早区间。</p>
+        <p>负数为坏状态，正数为好状态，0 为一般。状态从记录时刻起在当日生效，跨天需重新记录。新专注记录排除暂停、休眠与番茄休息；旧记录按原时长列为未记录。一般状态可连接前后的好坏切换，未记录时段和跨天不推测切换。常见转折点按 15 分钟分组；相同次数时展示较早区间。</p>
         <div class="ws-history">${result.records.slice(-30).reverse().map(r => `<div><time>${date(r.createdAt)} ${new Date(r.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</time><b data-state="${model.classify(r.workState.value)}">${model.signed(r.workState.value)} · ${model.label(r.workState.value)}</b></div>`).join('') || '暂无状态记录'}</div>
       </details>
     </section>`;

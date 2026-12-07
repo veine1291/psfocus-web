@@ -12,9 +12,9 @@
 .ws-value { font-size: var(--fs-h1, 22px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ws-value small { margin-left: var(--space-2, 8px); font-size: var(--fs-small, 11.5px); font-weight: 400; color: var(--text-dim); }
 .work-state-slider { display: block; appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 30px; margin: var(--space-2, 8px) 0 0; padding: 0; border: 0; background: transparent; cursor: ew-resize; accent-color: var(--accent); touch-action: pan-y; }
-.work-state-slider::-webkit-slider-runnable-track { height: 4px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--danger-soft) 25%, var(--border) 25% 75%, var(--success-soft) 75%); }
+.work-state-slider::-webkit-slider-runnable-track { height: 4px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--danger-soft) 50%, var(--success-soft) 50%); }
 .work-state-slider::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 2px solid var(--bg-panel); border-radius: var(--radius-pill); background: var(--accent-text); box-shadow: var(--shadow-sm); }
-.work-state-slider::-moz-range-track { height: 4px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--danger-soft) 25%, var(--border) 25% 75%, var(--success-soft) 75%); }
+.work-state-slider::-moz-range-track { height: 4px; border-radius: var(--radius-pill); background: linear-gradient(to right, var(--danger-soft) 50%, var(--success-soft) 50%); }
 .work-state-slider::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid var(--bg-panel); border-radius: var(--radius-pill); background: var(--accent-text); box-shadow: var(--shadow-sm); }
 .work-state-slider:focus-visible { outline: 2px solid var(--accent-text, var(--text)); outline-offset: 2px; border-radius: var(--radius-sm); }
 .ws-scale { display: flex; justify-content: space-between; color: var(--text-dim); font-size: var(--fs-small, 11.5px); line-height: 1.6; }

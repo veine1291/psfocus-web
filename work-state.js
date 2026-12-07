@@ -8,7 +8,9 @@
   function dayKey(at) { const d = new Date(at); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); }
   function dayStart(at) { const d = new Date(at); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function nextDay(at) { const d = new Date(at); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
-  const classify = value => !valid(value) ? 'unknown' : value < -5 ? 'bad' : value > 5 ? 'good' : 'neutral';
+  const classify = value => !valid(value) ? 'unknown' : value < 0 ? 'bad' : value > 0 ? 'good' : 'neutral';
+  // Timer emphasis keeps its own thresholds; statistical categories use the sign.
+  const timerClassify = value => !valid(value) ? 'unknown' : value < -5 ? 'bad' : value > 5 ? 'good' : 'neutral';
   const label = value => ({ bad: '坏状态', neutral: '一般', good: '好状态', unknown: '未记录' })[classify(value)];
   const signed = value => valid(value) ? (value > 0 ? '+' : '') + value : '—';
   function records(state) {
@@ -125,5 +127,5 @@
       recoveryCount: recovery.length, declineCount: decline.length, recoveryAverage: average(recovery), declineAverage: average(decline), peak,
       records: records(state).filter(s => s.createdAt >= start && s.createdAt < end) };
   }
-  return { valid, classify, label, signed, dayKey, dayStart, nextDay, current, record, records, track, week, analyze };
+  return { valid, classify, timerClassify, label, signed, dayKey, dayStart, nextDay, current, record, records, track, week, analyze };
 });

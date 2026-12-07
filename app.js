@@ -257,7 +257,7 @@ document.addEventListener('visibilitychange', () => {
 const ENV_ID = 'psfocus-1921-d1g0x0og7e99d5502';
 const REGION = 'ap-shanghai';
 const COLLECTION = 'user_states';
-const _SDK_LOCAL = 'cloudbase.full.js?v=20261116-focus-cleanup';
+const _SDK_LOCAL = 'cloudbase.full.js?v=20261207-work-state';
 const _SDK_CDN = 'https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js';
 let tcbApp, auth, db;
 
@@ -789,7 +789,7 @@ function mapAuthError(e) {
 }
 
 // 客户端构建版本(每次发新代码会改这个,Kayu 能在 sync-bar 看到当前版本号识别是否拿到最新)
-const _PSFOCUS_BUILD = '20261116-focus-cleanup';
+const _PSFOCUS_BUILD = '20261207-work-state';
 console.log('[PSFocus mobile] build', _PSFOCUS_BUILD);
 psLog('LOG', 'PSFOCUS_BUILD=' + _PSFOCUS_BUILD);
 
@@ -2072,6 +2072,7 @@ function _viewScrollKey() {
   return ui.tab + '|' + sel;
 }
 function renderAll() {
+  if (window.PSWorkStateUI?.isEditing()) return;
   if (!state) return;
   const _renderT0 = Date.now();
   // 当前 tab 被隐藏了 → 自动切到第一个可见的
@@ -2768,10 +2769,7 @@ function renderSummaryTab(view) {
          </div>`
       : ''}
     ${isData
-      ? `<div class="sum-data-empty">
-          <div class="sum-data-empty-title">数据</div>
-          <div class="sum-data-empty-hint">敬请期待 — 这里会展示模块多日趋势</div>
-        </div>`
+      ? (window.PSWorkStateUI?.card(state) || '')
       : `<div class="sum-main">
            <div class="sum-list">${_renderSummaryList()}</div>
          </div>`
@@ -4460,6 +4458,7 @@ function _renderSummaryInputBox() {
     <div class="sum-input" contenteditable="true"
       data-action-input="summary-input-autosize">${_mdToEditHtml(draft)}</div>
     ${pendingImgs ? `<div class="sum-input-pending">${pendingImgs}</div>` : ''}
+    ${window.PSWorkStateUI?.editor(state) || ''}
     ${todayModsHtml}
     <div class="sum-input-toolbar">
       <button class="sum-tb-btn" data-action="summary-tb-tag" title="加标签 #"><span class="sum-tb-hash">#</span></button>
